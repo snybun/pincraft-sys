@@ -70,11 +70,15 @@ try {
     Set-Location $currDir
 }
 
-& "$jdkBin\jar.exe" --create --file pincraft.jar --main-class com.pinbuttonmaker.Main -C out\jar-staging .
-Copy-Item pincraft.jar dist\pincraft.jar -Force
-Copy-Item pincraft.jar out\package-input\pincraft.jar -Force
+& "$jdkBin\jar.exe" --create --file out\package-input\pincraft.jar --main-class com.pinbuttonmaker.Main -C out\jar-staging .
+Copy-Item out\package-input\pincraft.jar dist\pincraft.jar -Force
+try {
+    Copy-Item out\package-input\pincraft.jar pincraft.jar -Force
+} catch {
+    Write-Host "[NOTE] pincraft.jar in root is currently locked by a running process, updated in out/package-input and dist/." -ForegroundColor Gray
+}
 
-Write-Host "[SUCCESS] pincraft.jar created." -ForegroundColor Green
+Write-Host "[SUCCESS] Standalone runnable JAR created." -ForegroundColor Green
 
 # 5. Build native Windows Executable (.exe) with jpackage
 Write-Host "[INFO] Building native Windows executable with embedded JRE (jpackage)..." -ForegroundColor Yellow
