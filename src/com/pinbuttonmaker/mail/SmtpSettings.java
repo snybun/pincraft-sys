@@ -9,8 +9,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.pinbuttonmaker.db.DatabaseManager;
+
 public final class SmtpSettings {
-    private static final Path ENV_FILE = Path.of(".env").toAbsolutePath().normalize();
+    private static final Path ENV_FILE = resolveEnvFilePath();
 
     public enum SecurityMode {
         SSL,
@@ -203,5 +205,39 @@ public final class SmtpSettings {
 
     private static String normalize(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    public static Path resolveEnvFilePath() {
+        String customEnv = System.getProperty("pincraft.env.path");
+        if (customEnv == null || customEnv.isBlank()) {
+            customEnv = System.getenv("PINCRAFT_ENV_PATH");
+        }
+        if (customEnv != null && !customEnv.isBlank()) {
+            return Path.of(customEnv).toAbsolutePath().normalize();
+        }
+
+        try {
+            Path cwd = Path.of(".").toAbsolutePath().normalize();
+            if (DatabaseManager.isSafeDirectory(cwd)) {
+                Path cwdEnv = cwd.resolve(".env");
+                if (Files.exists(cwdEnv)) {
+                    return cwdEnv;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        try {
+            Path appDir = DatabaseManager.getApplicationDirectory();
+            if (appDir != null && DatabaseManager.isSafeDirectory(appDir)) {
+                Path appEnv = appDir.resolve(".env");
+                if (Files.exists(appEnv)) {
+                    return appEnv;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        return DatabaseManager.getUserAppDataPath(".env");
     }
 }

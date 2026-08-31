@@ -6,23 +6,125 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Locale;
 
 public class DatabaseManager {
     private static final String SQLITE_DRIVER = "org.sqlite.JDBC";
-    private static final Path DATA_DIRECTORY = Path.of("data");
-    private static final Path DATABASE_PATH = DATA_DIRECTORY.resolve("pincraft.db").toAbsolutePath().normalize();
+    private static final Path DATABASE_PATH = resolveDatabasePath();
 
     private final String jdbcUrl;
     private boolean available;
     private String statusMessage;
 
     public DatabaseManager() {
-        this.jdbcUrl = "jdbc:sqlite:" + DATABASE_PATH;
+        this.jdbcUrl = "jdbc:sqlite:" + DATABASE_PATH.toAbsolutePath().toString();
         this.available = false;
         this.statusMessage = "Database is not initialized.";
 
         //prepare the sqlite file and tables when the app starts.
         initialize();
+    }
+
+    public static Path getDatabasePath() {
+        return DATABASE_PATH;
+    }
+
+    public static Path resolveDatabasePath() {
+        // 1. Explicit property or environment variable
+        String customPath = System.getProperty("pincraft.db.path");
+        if (customPath == null || customPath.isBlank()) {
+            customPath = System.getenv("PINCRAFT_DB_PATH");
+        }
+        if (customPath != null && !customPath.isBlank()) {
+            return Path.of(customPath).toAbsolutePath().normalize();
+        }
+
+        // 2. Check current working directory if safe (not System32 / Windows system folder)
+        try {
+            Path cwd = Path.of(".").toAbsolutePath().normalize();
+            if (isSafeDirectory(cwd)) {
+                Path localDb = cwd.resolve("data").resolve("pincraft.db");
+                if (Files.exists(localDb) || (Files.exists(cwd.resolve("data")) && isWritableDirectory(cwd.resolve("data")))) {
+                    return localDb;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        // 3. Check application / executable root directory
+        try {
+            Path appDir = getApplicationDirectory();
+            if (appDir != null && isSafeDirectory(appDir)) {
+                Path appDb = appDir.resolve("data").resolve("pincraft.db");
+                if (Files.exists(appDb) || isWritableDirectory(appDir)) {
+                    return appDb.toAbsolutePath().normalize();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        // 4. Default user AppData / home directory fallback (always safe and writable)
+        return getUserAppDataPath("data", "pincraft.db");
+    }
+
+    public static Path getApplicationDirectory() {
+        try {
+            Path codeSourcePath = Path.of(
+                DatabaseManager.class.getProtectionDomain().getCodeSource().getLocation().toURI()
+            ).toAbsolutePath().normalize();
+
+            if (Files.isRegularFile(codeSourcePath)) {
+                Path parent = codeSourcePath.getParent();
+                if (parent != null && parent.getFileName() != null && "app".equalsIgnoreCase(parent.getFileName().toString())) {
+                    Path appRoot = parent.getParent();
+                    if (appRoot != null) {
+                        return appRoot;
+                    }
+                }
+                return parent != null ? parent : Path.of(".");
+            }
+            return codeSourcePath;
+        } catch (Exception e) {
+            return Path.of(".");
+        }
+    }
+
+    public static boolean isSafeDirectory(Path path) {
+        if (path == null) {
+            return false;
+        }
+        String str = path.toAbsolutePath().toString().toLowerCase(Locale.ENGLISH);
+        return !str.contains("windows\\system32")
+            && !str.contains("windows\\syswow64")
+            && !str.startsWith("c:\\windows")
+            && !str.startsWith("/bin")
+            && !str.startsWith("/usr")
+            && !str.startsWith("/sbin");
+    }
+
+    private static boolean isWritableDirectory(Path path) {
+        try {
+            if (!Files.exists(path)) {
+                Files.createDirectories(path);
+            }
+            return Files.isWritable(path);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static Path getUserAppDataPath(String... subPaths) {
+        String appData = System.getenv("APPDATA");
+        Path base;
+        if (appData != null && !appData.isBlank()) {
+            base = Path.of(appData).resolve("PinCraft");
+        } else {
+            base = Path.of(System.getProperty("user.home", ".")).resolve(".pincraft");
+        }
+        for (String sub : subPaths) {
+            base = base.resolve(sub);
+        }
+        return base.toAbsolutePath().normalize();
     }
 
     private void initialize() {
