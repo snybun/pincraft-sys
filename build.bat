@@ -52,7 +52,6 @@ echo [INFO] Using JDK at: %JDK_BIN%
 :: 2. Clean and create directories
 echo [INFO] Preparing directories...
 if not exist "out\build" mkdir "out\build"
-if not exist "out\jar-staging" mkdir "out\jar-staging"
 if not exist "out\package-input" mkdir "out\package-input"
 if not exist "dist" mkdir "dist"
 if not exist "resources" mkdir "resources"
@@ -82,11 +81,11 @@ if exist "..\..\lib\sqlite-jdbc-3.51.0.0.jar" (
 )
 cd ..\..
 
-"%JDK_BIN%jar.exe" --create --file pincraft.jar --main-class com.pinbuttonmaker.Main -C out\jar-staging .
-copy /y pincraft.jar dist\pincraft.jar >nul
-copy /y pincraft.jar out\package-input\pincraft.jar >nul
+"%JDK_BIN%jar.exe" --create --file out\package-input\pincraft.jar --main-class com.pinbuttonmaker.Main -C out\jar-staging .
+copy /y out\package-input\pincraft.jar dist\pincraft.jar >nul
+copy /y out\package-input\pincraft.jar pincraft.jar >nul 2>nul
 
-echo [SUCCESS] pincraft.jar generated successfully.
+echo [SUCCESS] Standalone runnable JAR generated successfully.
 
 :: 5. Build native Windows Executable (.exe) package with jpackage
 echo [INFO] Building native Windows executable with embedded JRE (jpackage)...
