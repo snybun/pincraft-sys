@@ -39,8 +39,25 @@ public class AppFrame extends JFrame {
         //open the login page first.
         appRouter.showLogin();
 
+        loadAppIcon();
         attachResizeGuards();
         Utils.centerWindow(this);
+    }
+
+    private void loadAppIcon() {
+        try {
+            java.io.InputStream stream = getClass().getResourceAsStream("/icon.png");
+            if (stream != null) {
+                setIconImage(javax.imageio.ImageIO.read(stream));
+                return;
+            }
+            java.nio.file.Path iconPath = java.nio.file.Path.of("resources", "icon.png");
+            if (java.nio.file.Files.exists(iconPath)) {
+                setIconImage(javax.imageio.ImageIO.read(iconPath.toFile()));
+            }
+        } catch (Exception ignored) {
+            // Keep default frame icon if custom icon cannot be loaded.
+        }
     }
 
     private void attachResizeGuards() {
