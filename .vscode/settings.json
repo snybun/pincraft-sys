@@ -1,0 +1,10 @@
+{
+  "code-runner.runInTerminal": true,
+  "code-runner.executorMap": {
+    "java": "cd $workspaceRoot && .deps\\jdk\\jdk-21.0.11+10\\bin\\javac.exe -cp \"lib\\*\" -d out\\build @.sources.list && .deps\\jdk\\jdk-21.0.11+10\\bin\\java.exe -cp \"out\\build;lib\\*\" com.pinbuttonmaker.Main"
+  },
+  "java.project.referencedLibraries": [
+    "lib/**/*.jar"
+  ],
+  "java.jdt.ls.java.home": "${workspaceFolder}/.deps/jdk/jdk-21.0.11+10"
+}
